@@ -1,6 +1,8 @@
 // importamos utilidades de servidor de nextjs para cookies redireccion y cache
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import SubmitButton from "../../components/submit-button";
+import { isPackOnSale } from "../../lib/pack-expiry";
 import { buzzerFetch } from "../../lib/buzzer-api";
 import { findOwnStore, requireMerchant } from "./session";
 
@@ -22,7 +24,12 @@ const PICKUP_HOURS = [
 
 // definimos los tipos de props para leer mensajes de error o exito desde la url
 type DashboardPageProps = {
-  searchParams: Promise<{ error?: string; created?: string; photo?: string; detail?: string }>;
+  searchParams: Promise<{
+    error?: string;
+    created?: string;
+    photo?: string;
+    detail?: string;
+  }>;
 };
 
 function todayInBogota() {
@@ -36,9 +43,14 @@ function todayInBogota() {
 
 async function readApiMessage(response: Response | null) {
   const data = await response?.json().catch(() => null);
-  const message = data && typeof data === "object" ? (data as { message?: unknown }).message : null;
+  const message =
+    data && typeof data === "object"
+      ? (data as { message?: unknown }).message
+      : null;
   const text = Array.isArray(message)
-    ? message.filter((item): item is string => typeof item === "string").join(" ")
+    ? message
+        .filter((item): item is string => typeof item === "string")
+        .join(" ")
     : typeof message === "string"
       ? message
       : "";
@@ -117,14 +129,27 @@ const PACK_IMAGE_TYPES: Record<string, string> = {
 };
 
 async function packPhoto(value: FormDataEntryValue | null) {
-  if (!value || typeof value === "string" || typeof value.arrayBuffer !== "function" || value.size <= 0) {
+  if (
+    !value ||
+    typeof value === "string" ||
+    typeof value.arrayBuffer !== "function" ||
+    value.size <= 0
+  ) {
     return undefined;
   }
 
-  const name = "name" in value && typeof value.name === "string" ? value.name : "pack.jpg";
+  const name =
+    "name" in value && typeof value.name === "string" ? value.name : "pack.jpg";
   const extension = name.split(".").pop()?.toLowerCase() ?? "";
-  const type = value.type === "image/jpg" ? "image/jpeg" : value.type || PACK_IMAGE_TYPES[extension];
-  if (!type || !Object.values(PACK_IMAGE_TYPES).includes(type) || value.size > 5 * 1024 * 1024) {
+  const type =
+    value.type === "image/jpg"
+      ? "image/jpeg"
+      : value.type || PACK_IMAGE_TYPES[extension];
+  if (
+    !type ||
+    !Object.values(PACK_IMAGE_TYPES).includes(type) ||
+    value.size > 5 * 1024 * 1024
+  ) {
     return "invalid";
   }
 
@@ -149,8 +174,12 @@ export default async function RestaurantDashboardPage({
   ]);
 
   // convertimos las respuestas a arreglos seguros
-  const packsData = packsRes?.ok ? await packsRes.json().catch(() => null) : null;
-  const ordersData = ordersRes?.ok ? await ordersRes.json().catch(() => null) : null;
+  const packsData = packsRes?.ok
+    ? await packsRes.json().catch(() => null)
+    : null;
+  const ordersData = ordersRes?.ok
+    ? await ordersRes.json().catch(() => null)
+    : null;
 
   const packs = (Array.isArray(packsData) ? packsData : []).filter(
     (pack: { store?: { id?: string } }) => pack.store?.id === store?.id,
@@ -158,13 +187,12 @@ export default async function RestaurantDashboardPage({
   const orders = Array.isArray(ordersData) ? ordersData : [];
 
   // calculamos las metricas reales usando filter y length como vimos en clase
-  const activePacksCount = packs.filter(
-    (pack: { status?: string; stock?: number }) =>
-      pack.status === "AVAILABLE" || (pack.stock ?? 0) > 0
+  const activePacksCount = packs.filter((pack: Record<string, unknown>) =>
+    isPackOnSale(pack),
   ).length;
 
   const claimedOrders = orders.filter(
-    (order: { status?: string }) => order.status === "CLAIMED"
+    (order: { status?: string }) => order.status === "CLAIMED",
   );
   const soldTodayCount = claimedOrders.length;
 
@@ -172,7 +200,7 @@ export default async function RestaurantDashboardPage({
   const totalEarnings = claimedOrders.reduce(
     (acc: number, order: { total_price?: number }) =>
       acc + Number(order.total_price ?? 0),
-    0
+    0,
   );
   // formateamos ganancias en miles por ejemplo 144k si es mayor a mil
   const formattedEarnings =
@@ -193,23 +221,37 @@ export default async function RestaurantDashboardPage({
 
       {/* mensajes de alerta si falla la creacion del pack */}
       {error === "invalid" && (
-        <p role="alert" className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]">
+        <p
+          role="alert"
+          className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]"
+        >
           Revisa que el precio y la cantidad sean mayores a cero
         </p>
       )}
       {error === "api" && (
-        <p role="alert" className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]">
-          {detail || "No se pudo crear el pack verifica los datos o la conexion con el servidor"}
+        <p
+          role="alert"
+          className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]"
+        >
+          {detail ||
+            "No se pudo crear el pack verifica los datos o la conexion con el servidor"}
         </p>
       )}
       {error === "store" && (
-        <p role="alert" className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]">
+        <p
+          role="alert"
+          className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]"
+        >
           Termina el registro de tu cocina antes de publicar un pack
         </p>
       )}
       {photo === "1" && (
-        <p role="alert" className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]">
-          La ubicación quedó guardada. La foto no se subió porque el almacenamiento de imágenes no está configurado en la API.
+        <p
+          role="alert"
+          className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]"
+        >
+          La ubicación quedó guardada. La foto no se subió porque el
+          almacenamiento de imágenes no está configurado en la API.
         </p>
       )}
 
@@ -247,7 +289,10 @@ export default async function RestaurantDashboardPage({
       </section>
 
       {/* formulario conectado a la server action createPack */}
-      <form action={createPack} className="flex w-full flex-col items-start gap-[25px]">
+      <form
+        action={createPack}
+        className="flex w-full flex-col items-start gap-[25px]"
+      >
         <div className="flex w-full flex-col items-start gap-[22px]">
           <h2 className="text-[18px] font-semibold leading-6 tracking-[-0.1px] text-[#f3f6f4]">
             Nuevo pack
@@ -427,12 +472,11 @@ export default async function RestaurantDashboardPage({
         </div>
 
         {/* boton principal para enviar el formulario */}
-        <button
-          type="submit"
+        <SubmitButton
+          label="Crear Pack"
+          pendingLabel="Creando pack..."
           className="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#f3f6f4] py-4 text-[16px] font-semibold leading-[22px] text-[#0b0d0c]"
-        >
-          Crear Pack
-        </button>
+        />
       </form>
     </main>
   );

@@ -24,11 +24,17 @@ export function authFetch(token: string, path: string, options: RequestInit = {}
   const headers = new Headers(options.headers);
   headers.set("Authorization", `Bearer ${token}`);
 
-  return fetch(apiUrl(path), {
-    cache: "no-store",
-    ...options,
-    headers,
-  }).catch(() => null);
+  const request = () =>
+    fetch(apiUrl(path), {
+      cache: "no-store",
+      ...options,
+      headers,
+    }).catch(() => null);
+
+  // Reads are safe to repeat, so retry once when the connection drops (the API host may be waking up).
+  const method = (options.method ?? "GET").toUpperCase();
+  if (method !== "GET") return request();
+  return request().then((response) => response ?? request());
 }
 
 // Reads the session cookie, calls the API and sends the user to /login when the session expired.

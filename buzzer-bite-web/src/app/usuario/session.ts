@@ -3,13 +3,12 @@ import { redirect } from "next/navigation";
 import { CITY_CENTERS } from "../../data/city-centers";
 import { canonicalCity } from "../../data/colombia-cities";
 import { requireToken } from "../../lib/buzzer-api";
-import { getCurrentUser } from "../../lib/roles";
+import { requireSessionUser } from "../../lib/roles";
 
 export async function requireConsumer() {
   const token = await requireToken();
-  const user = await getCurrentUser(token);
+  const user = await requireSessionUser(token);
 
-  if (!user) redirect("/login");
   if (user.role !== "consumer") redirect("/");
 
   const location = typeof user.location === "string" ? user.location : "";

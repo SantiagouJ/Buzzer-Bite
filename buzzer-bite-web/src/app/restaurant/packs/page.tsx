@@ -2,13 +2,18 @@
 import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
+import { isPackExpired } from "../../../lib/pack-expiry";
 import { buzzerFetch, requireToken } from "../../../lib/buzzer-api";
 import type { ApiPack } from "../../../types/pack";
 import { findOwnStore, requireMerchant } from "../session";
 
 // definimos los parametros que llegan por la url
 type PacksPageProps = {
-  searchParams: Promise<{ status?: string; created?: string; updated?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    created?: string;
+    updated?: string;
+  }>;
 };
 
 // server action para desactivar o borrar un pack desde el icono de basura
@@ -66,14 +71,15 @@ async function PacksContent({ searchParams }: PacksPageProps) {
     ? `/packs/search?store_id=${storeId}&status=${currentStatus}&limit=50`
     : null;
 
-  const response = packsEndpoint
-    ? await buzzerFetch(packsEndpoint)
-    : null;
+  const response = packsEndpoint ? await buzzerFetch(packsEndpoint) : null;
 
   const data = response?.ok ? await response.json().catch(() => null) : null;
+  // Expired packs stay listed but go last and are shown disabled.
   const visiblePacks: ApiPack[] | null = storeId
     ? Array.isArray(data)
-      ? data
+      ? [...(data as ApiPack[])].sort(
+          (a, b) => Number(isPackExpired(a)) - Number(isPackExpired(b)),
+        )
       : null
     : [];
 
@@ -101,10 +107,11 @@ async function PacksContent({ searchParams }: PacksPageProps) {
           href="/restaurant/packs?status=AVAILABLE"
           role="tab"
           aria-selected={currentStatus === "AVAILABLE"}
-          className={`flex items-start rounded-full px-[14px] py-[7px] text-[13px] font-semibold leading-4 whitespace-nowrap ${currentStatus === "AVAILABLE"
+          className={`flex items-start rounded-full px-[14px] py-[7px] text-[13px] font-semibold leading-4 whitespace-nowrap ${
+            currentStatus === "AVAILABLE"
               ? "bg-[#f3f6f4] text-[#0b0d0c]"
               : "bg-[#1c211e] text-[#f3f6f4]"
-            }`}
+          }`}
         >
           Activos
         </Link>
@@ -113,10 +120,11 @@ async function PacksContent({ searchParams }: PacksPageProps) {
           href="/restaurant/packs?status=SOLD_OUT"
           role="tab"
           aria-selected={currentStatus === "SOLD_OUT"}
-          className={`flex items-start rounded-full px-[14px] py-[7px] text-[13px] font-semibold leading-4 whitespace-nowrap ${currentStatus === "SOLD_OUT"
+          className={`flex items-start rounded-full px-[14px] py-[7px] text-[13px] font-semibold leading-4 whitespace-nowrap ${
+            currentStatus === "SOLD_OUT"
               ? "bg-[#f3f6f4] text-[#0b0d0c]"
               : "bg-[#1c211e] text-[#f3f6f4]"
-            }`}
+          }`}
         >
           Agotados
         </Link>
@@ -124,7 +132,10 @@ async function PacksContent({ searchParams }: PacksPageProps) {
 
       {/* mensajes de error o lista vacia */}
       {visiblePacks === null && (
-        <p role="alert" className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]">
+        <p
+          role="alert"
+          className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]"
+        >
           No se pudieron consultar los packs del servidor
         </p>
       )}
@@ -149,10 +160,15 @@ async function PacksContent({ searchParams }: PacksPageProps) {
               Math.round((pack.stock / totalBase) * 100),
             );
 
+            const expired = isPackExpired(pack);
+
             return (
               <article
                 key={pack.id}
-                className="relative flex w-full flex-col items-start gap-[19px] overflow-hidden rounded-[20px] bg-[#1c211e]"
+                aria-disabled={expired || undefined}
+                className={`relative flex w-full flex-col items-start gap-[19px] overflow-hidden rounded-[20px] bg-[#1c211e] ${
+                  expired ? "opacity-50 grayscale" : ""
+                }`}
               >
                 <div className="relative h-[112px] w-full shrink-0">
                   <img
@@ -163,6 +179,11 @@ async function PacksContent({ searchParams }: PacksPageProps) {
                   <span className="absolute top-3 left-3 flex items-center rounded-full bg-[#f3f6f4] px-[9.37px] py-[5.35px] text-[8.7px] font-semibold leading-[10.7px] text-[#0b0d0c]">
                     {pack.store?.category || "Antojos"}
                   </span>
+                  {expired && (
+                    <span className="absolute top-3 right-3 flex items-center rounded-full bg-[#fb523f] px-[9px] py-[5px] text-[10px] font-semibold leading-3 text-[#0b0d0c]">
+                      Vencido
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex w-full flex-col items-start gap-4 px-4 pb-4">
@@ -173,18 +194,20 @@ async function PacksContent({ searchParams }: PacksPageProps) {
                           {pack.title}
                         </h2>
                         {/* enlace dinamico hacia la vista de editar pack con su id */}
-                        <Link
-                          href={`/restaurant/packs/${pack.id}`}
-                          aria-label={`Editar ${pack.title}`}
-                          className="flex size-5 shrink-0 items-center justify-center"
-                        >
-                          <img
-                            src="/icons/edit.svg"
-                            alt=""
-                            width={20}
-                            height={20}
-                          />
-                        </Link>
+                        {!expired && (
+                          <Link
+                            href={`/restaurant/packs/${pack.id}`}
+                            aria-label={`Editar ${pack.title}`}
+                            className="flex size-5 shrink-0 items-center justify-center"
+                          >
+                            <img
+                              src="/icons/edit.svg"
+                              alt=""
+                              width={20}
+                              height={20}
+                            />
+                          </Link>
+                        )}
                       </div>
 
                       {/* formulario pequeno para borrar o desactivar el pack */}

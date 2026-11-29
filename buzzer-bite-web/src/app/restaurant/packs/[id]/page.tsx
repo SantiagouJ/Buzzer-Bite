@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { isPackExpired } from "../../../../lib/pack-expiry";
 import { buzzerFetch, requireToken } from "../../../../lib/buzzer-api";
 import PackStockStepper from "../../../../components/pack-stock-stepper";
 
@@ -30,9 +31,9 @@ async function updateOrDeletePack(formData: FormData) {
     intent === "delete"
       ? { status: "EXPIRED", stock: 0 }
       : {
-        stock: Math.max(0, stock),
-        status: stock > 0 ? "AVAILABLE" : "SOLD_OUT",
-      };
+          stock: Math.max(0, stock),
+          status: stock > 0 ? "AVAILABLE" : "SOLD_OUT",
+        };
 
   // enviamos la peticion patch al endpoint update del backend
   await buzzerFetch(`/packs/${packId}`, {
@@ -77,6 +78,7 @@ async function EditPackDetail({ params }: EditPackPageProps) {
   const pack = await response.json().catch(() => null);
   if (!pack) redirect("/restaurant/packs");
 
+  const expired = isPackExpired(pack);
   const currentStock = Number(pack.stock ?? 0);
   const totalBase = Math.max(currentStock, 6);
   const progressPercent = Math.min(
@@ -160,8 +162,14 @@ async function EditPackDetail({ params }: EditPackPageProps) {
         >
           <input type="hidden" name="pack_id" value={pack.id} />
 
-          {/* contador cliente inicializado con el stock real de la base de datos */}
-          <PackStockStepper initialStock={currentStock} />
+          {/* un pack vencido ya no se puede editar, solo borrar */}
+          {expired ? (
+            <p className="text-[14px] font-normal leading-5 text-[#ff8f8f]">
+              Este pack venció y ya no se muestra a los clientes.
+            </p>
+          ) : (
+            <PackStockStepper initialStock={currentStock} />
+          )}
 
           <div className="flex w-full flex-col items-start gap-[15px]">
             <button
@@ -173,14 +181,16 @@ async function EditPackDetail({ params }: EditPackPageProps) {
               Borrar Pack
             </button>
 
-            <button
-              type="submit"
-              name="intent"
-              value="save"
-              className="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#f3f6f4] py-4 text-[16px] font-semibold leading-[22px] text-[#0b0d0c]"
-            >
-              Guardar
-            </button>
+            {!expired && (
+              <button
+                type="submit"
+                name="intent"
+                value="save"
+                className="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#f3f6f4] py-4 text-[16px] font-semibold leading-[22px] text-[#0b0d0c]"
+              >
+                Guardar
+              </button>
+            )}
           </div>
         </form>
       </div>

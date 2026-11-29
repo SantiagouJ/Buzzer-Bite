@@ -1,3 +1,4 @@
+import { isPackOnSale } from "../../../lib/pack-expiry";
 import { buzzerFetch } from "../../../lib/buzzer-api";
 import ProfileCard from "../../../components/profile-card";
 import { logout } from "../../logout-action";
@@ -14,8 +15,12 @@ export default async function RestaurantProfilePage() {
     buzzerFetch("/orders"),
   ]);
 
-  const packsData = packsRes?.ok ? await packsRes.json().catch(() => null) : null;
-  const ordersData = ordersRes?.ok ? await ordersRes.json().catch(() => null) : null;
+  const packsData = packsRes?.ok
+    ? await packsRes.json().catch(() => null)
+    : null;
+  const ordersData = ordersRes?.ok
+    ? await ordersRes.json().catch(() => null)
+    : null;
 
   const packs = (Array.isArray(packsData) ? packsData : []).filter(
     (pack: { store?: { id?: string } }) => pack.store?.id === store?.id,
@@ -26,9 +31,8 @@ export default async function RestaurantProfilePage() {
   const storeAvatar = store?.image_url || "/images/store-avatar.png";
 
   // calculamos las metricas reales del comercio
-  const activePacksCount = packs.filter(
-    (pack: { status?: string; stock?: number }) =>
-      pack.status === "AVAILABLE" || (pack.stock ?? 0) > 0,
+  const activePacksCount = packs.filter((pack: Record<string, unknown>) =>
+    isPackOnSale(pack),
   ).length;
 
   const claimedOrders = orders.filter(
