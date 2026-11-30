@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Link from "next/link";
 import BackLink from "./back-link";
 import CityInput from "./city-input";
+import PasswordInput from "./password-input";
 import SubmitButton from "./submit-button";
 import { canonicalCity } from "../data/colombia-cities";
 import { redirect } from "next/navigation";
@@ -268,22 +269,7 @@ export default function RegisterForm({ role, searchParams }: RegisterFormProps) 
           </Field>
 
           <Field id="password" label="CONTRASEÑA">
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={15}
-              maxLength={128}
-              pattern="[A-Za-z0-9 _\-]+"
-              title="Al menos 15 caracteres: letras, números, espacios o guiones."
-              placeholder="Crear contraseña"
-              className={fieldInputClass}
-            />
-            <p className="text-[12px] font-normal leading-4 text-[#8e9892]">
-              Al menos 15 caracteres: letras, números, espacios o guiones.
-            </p>
+            <PasswordInput id="password" name="password" className={fieldInputClass} />
           </Field>
 
           <Field id="location" label="UBICACIÓN">
