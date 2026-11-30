@@ -1,36 +1,15 @@
-// importamos utilidades de servidor de nextjs y componentes base
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { buzzerFetch, requireToken } from "../../../lib/buzzer-api";
+import RefreshButton from "../../../components/refresh-button";
+import { buzzerFetch } from "../../../lib/buzzer-api";
+import { shortPickupCode } from "../../../lib/pickup-code";
 import type { ApiOrder } from "../../../types/order";
 
-// definimos las props para leer el tab activo desde la url
-type OrdersPageProps = {
-  searchParams: Promise<{ status?: string; readyId?: string }>;
-};
-
-// server action para marcar una orden como lista y pasarla a la pestana de listas
-async function markOrderAsReady(formData: FormData) {
-  "use server";
-
-  // verificamos que exista la cookie de sesion
-  await requireToken();
-
-  const orderId = String(formData.get("orderId") ?? "");
-  if (!orderId) redirect("/restaurant/orders");
-
-  // redirigimos a la pestana listas llevando el id de la orden marcada
-  redirect(`/restaurant/orders?status=ready&readyId=${orderId}`);
-}
-
-// funcion auxiliar para formatear el precio en pesos colombianos
 function formatPrice(value: number | string) {
   const numeric = Number(value ?? 0);
   return `$${numeric.toLocaleString("es-CO")}`;
 }
 
-// funcion auxiliar para formatear las horas de recogida
 function formatPickupWindow(start?: string, end?: string) {
   if (!start || !end) return "Hoy";
   const formatHour = (timeStr: string) => {
@@ -43,85 +22,114 @@ function formatPickupWindow(start?: string, end?: string) {
   return `${formatHour(start)}-${formatHour(end)}`;
 }
 
-// componente asincrono que consulta las ordenes reales desde nestjs
+type OrdersPageProps = {
+  searchParams: Promise<{ status?: string }>;
+};
+
+const tabs = [
+  { key: "pending", label: "Pendientes", href: "/restaurant/orders" },
+  {
+    key: "claimed",
+    label: "Entregadas",
+    href: "/restaurant/orders?status=claimed",
+  },
+] as const;
+
+function formatClaimedAt(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("es-CO", {
+    timeZone: "America/Bogota",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+// Pending = RESERVED orders waiting for the customer; delivered = CLAIMED orders, newest first.
 async function OrdersContent({ searchParams }: OrdersPageProps) {
-  // leemos si el usuario esta en la pestana pendiente o listas
-  const { status, readyId } = await searchParams;
-  const currentTab = status === "ready" ? "ready" : "pending";
+  const { status } = await searchParams;
+  const currentTab = status === "claimed" ? "claimed" : "pending";
 
-  // pedimos el listado de ordenes al backend
   const response = await buzzerFetch("/orders");
-
   const data = response?.ok ? await response.json().catch(() => null) : null;
-  const allOrders: ApiOrder[] | null = Array.isArray(data) ? data : null;
-
-  // filtramos las ordenes reservadas pendientes de entrega en tienda
-  const reservedOrders = allOrders
-    ? allOrders.filter((order) => order.status === "RESERVED")
+  const allOrders = Array.isArray(data) ? (data as ApiOrder[]) : null;
+  const visibleOrders = allOrders
+    ? currentTab === "pending"
+      ? allOrders.filter((order) => order.status === "RESERVED")
+      : allOrders
+          .filter((order) => order.status === "CLAIMED")
+          .sort((a, b) =>
+            (b.claimed_at ?? "").localeCompare(a.claimed_at ?? ""),
+          )
     : null;
 
   return (
     <>
-      {/* pestanas superiores para alternar entre pendiente y listas */}
       <div
         role="tablist"
-        aria-label="Filtrar órdenes por estado"
+        aria-label="Filtrar órdenes"
         className="flex items-start gap-2"
       >
-        <Link
-          href="/restaurant/orders?status=pending"
-          role="tab"
-          aria-selected={currentTab === "pending"}
-          className={`flex items-start rounded-full px-[14px] py-[7px] text-[13px] font-semibold leading-4 whitespace-nowrap ${currentTab === "pending"
-              ? "bg-[#f3f6f4] text-[#0b0d0c]"
-              : "bg-[#1c211e] text-[#f3f6f4]"
+        {tabs.map((tab) => (
+          <Link
+            key={tab.key}
+            href={tab.href}
+            role="tab"
+            aria-selected={currentTab === tab.key}
+            className={`rounded-full px-[14px] py-[7px] text-[13px] font-semibold leading-4 whitespace-nowrap ${
+              currentTab === tab.key
+                ? "bg-[#f3f6f4] text-[#0b0d0c]"
+                : "bg-[#1c211e] text-[#f3f6f4]"
             }`}
-        >
-          Pendiente
-        </Link>
-
-        <Link
-          href="/restaurant/orders?status=ready"
-          role="tab"
-          aria-selected={currentTab === "ready"}
-          className={`flex items-start rounded-full px-[14px] py-[7px] text-[13px] font-semibold leading-4 whitespace-nowrap ${currentTab === "ready"
-              ? "bg-[#f3f6f4] text-[#0b0d0c]"
-              : "bg-[#1c211e] text-[#f3f6f4]"
-            }`}
-        >
-          Listas
-        </Link>
+          >
+            {tab.label}
+          </Link>
+        ))}
       </div>
 
-      {/* aviso cuando una orden se marca como lista para entregar */}
-      {readyId && currentTab === "ready" && (
-        <p className="text-[13px] font-normal leading-[18px] text-[#2ee07a]">
-          Orden lista para entrega escanea el codigo del cliente
+      {currentTab === "pending" && (
+        <Link
+          href="/restaurant/orders/scan"
+          className="flex w-full items-center justify-center gap-[10px] rounded-full bg-[#f3f6f4] py-[15px] text-[16px] font-semibold leading-[22px] text-[#0b0d0c]"
+        >
+          <img src="/icons/scan.svg" alt="" width={24} height={24} />
+          <span>Escanear código</span>
+        </Link>
+      )}
+
+      {/* polling cada 25 s para que las reservas nuevas aparezcan sin recargar */}
+      <RefreshButton defaultAuto />
+
+      {visibleOrders === null && (
+        <p
+          role="alert"
+          className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]"
+        >
+          No se pudieron consultar las órdenes del servidor
         </p>
       )}
 
-      {/* mensajes de error o cuando no hay ordenes pendientes */}
-      {reservedOrders === null && (
-        <p role="alert" className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]">
-          No se pudieron consultar las ordenes del servidor
-        </p>
-      )}
-
-      {reservedOrders?.length === 0 && (
+      {visibleOrders?.length === 0 && (
         <p className="text-[14px] font-normal leading-5 text-[#8e9892]">
-          No hay ordenes activas por entregar en este momento
+          {currentTab === "pending"
+            ? "No hay órdenes por entregar en este momento"
+            : "Todavía no has entregado órdenes"}
         </p>
       )}
 
-      {/* tarjetas con los pedidos reales traidos de la api */}
-      {reservedOrders && reservedOrders.length > 0 && (
+      {visibleOrders && visibleOrders.length > 0 && (
         <section
-          aria-label="Listado de órdenes"
+          aria-label={
+            currentTab === "pending"
+              ? "Órdenes por entregar"
+              : "Órdenes entregadas"
+          }
           className="flex w-full flex-col items-start gap-3"
         >
-          {reservedOrders.map((order) => {
-            // armamos un codigo corto legible a partir del uuid de la orden
-            const shortCode = `ORD-${order.id.slice(0, 4).toUpperCase()}`;
+          {visibleOrders.map((order) => {
             const customerName = order.consumer?.full_name || "Cliente Buzzer";
             const windowText = formatPickupWindow(
               order.pack?.pickup_start,
@@ -133,42 +141,24 @@ async function OrdersContent({ searchParams }: OrdersPageProps) {
                 key={order.id}
                 className="flex w-full flex-col items-start gap-2 rounded-[22px] bg-[#1c211e] px-4 py-[14px]"
               >
-                <p className="text-[12px] font-medium leading-4 tracking-[0.35px] text-[#8e9892]">
-                  {shortCode}
+                <p className="font-mono text-[12px] font-medium leading-4 tracking-[0.35px] text-[#8e9892]">
+                  {shortPickupCode(order.verification_code)}
                 </p>
-
-                <div className="flex w-full items-start justify-between font-semibold whitespace-nowrap">
-                  <h2 className="text-[16px] leading-[22px] tracking-[-0.1px] text-[#f3f6f4]">
-                    {order.pack?.title || "Pack Sorpresa"}
+                <div className="flex w-full items-start justify-between gap-3 font-semibold">
+                  <h2 className="min-w-0 truncate text-[16px] leading-[22px] tracking-[-0.1px] text-[#f3f6f4]">
+                    {order.pack?.title || "Pack"} · x{order.quantity}
                   </h2>
-                  <p className="text-[15px] leading-5 text-[#2ee07a]">
+                  <p className="shrink-0 text-[15px] leading-5 text-[#2ee07a]">
                     {formatPrice(order.total_price)}
                   </p>
                 </div>
-
                 <p className="text-[13px] font-normal leading-[18px] text-[#8e9892]">
-                  {customerName} · {windowText}
+                  {currentTab === "pending"
+                    ? `${customerName} · ${windowText}`
+                    : [customerName, formatClaimedAt(order.claimed_at)]
+                        .filter(Boolean)
+                        .join(" · Entregada ")}
                 </p>
-
-                {currentTab === "pending" ? (
-                  <form action={markOrderAsReady} className="w-full">
-                    <input type="hidden" name="orderId" value={order.id} />
-                    <button
-                      type="submit"
-                      className="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#f3f6f4] py-[15px] text-[16px] font-semibold leading-[22px] text-[#0b0d0c]"
-                    >
-                      Marcar como lista
-                    </button>
-                  </form>
-                ) : (
-                  <Link
-                    href={`/restaurant/orders/scan?orderId=${order.id}`}
-                    className="flex w-full items-center justify-center gap-[10px] rounded-full bg-[#f3f6f4] py-[15px] text-[16px] font-semibold leading-[22px] text-[#0b0d0c]"
-                  >
-                    <img src="/icons/scan.svg" alt="" width={24} height={24} />
-                    <span>Escanear Código</span>
-                  </Link>
-                )}
               </article>
             );
           })}
@@ -178,16 +168,14 @@ async function OrdersContent({ searchParams }: OrdersPageProps) {
   );
 }
 
-// pagina principal de ordenes del restaurante
 export default function RestaurantOrdersPage({
   searchParams,
 }: OrdersPageProps) {
   return (
     <main className="mx-auto flex w-full max-w-[400px] flex-col items-start gap-3 px-5 pt-[84px] pb-28">
       <h1 className="w-full text-[26px] font-bold leading-8 tracking-[-0.3px] text-[#f3f6f4]">
-        Ordenes
+        Órdenes
       </h1>
-
       <Suspense fallback={null}>
         <OrdersContent searchParams={searchParams} />
       </Suspense>

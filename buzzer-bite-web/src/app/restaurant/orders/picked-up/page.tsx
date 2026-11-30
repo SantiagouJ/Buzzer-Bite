@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buzzerFetch } from "../../../../lib/buzzer-api";
+import { shortPickupCode } from "../../../../lib/pickup-code";
 
 // definimos las props para leer el orderId entregado desde la url
 type PickedUpPageProps = {
@@ -21,14 +22,14 @@ async function PickedUpSummary({ searchParams }: PickedUpPageProps) {
   if (!orderId) redirect("/restaurant/orders");
 
   // consultamos el detalle de la orden canjeada en nestjs
-  const response = await buzzerFetch(`/orders/${orderId}`);
+  const response = await buzzerFetch(`/orders/${encodeURIComponent(orderId)}`);
 
   const order = response?.ok ? await response.json().catch(() => null) : null;
 
   // preparamos los textos a mostrar con respaldo seguro
   const displayCode = order?.verification_code
-    ? `CR-${String(order.verification_code).slice(0, 4).toUpperCase()}`
-    : "CR-OK";
+    ? shortPickupCode(String(order.verification_code))
+    : "Entregada";
   const customerName = order?.consumer?.full_name || "Cliente Buzzer";
   const packTitle = order?.pack?.title || "Pack Sorpresa";
   const priceText = order?.total_price ? formatPrice(order.total_price) : "";
@@ -56,7 +57,7 @@ export default function OrderPickedUpPage({ searchParams }: PickedUpPageProps) {
   return (
     <main className="mx-auto flex w-full max-w-[400px] flex-col items-start gap-3 px-5 pt-[84px] pb-28">
       <h1 className="w-full text-[26px] font-bold leading-8 tracking-[-0.3px] text-[#f3f6f4]">
-        Picked up
+        Entregada
       </h1>
 
       <p className="w-full text-[15px] font-normal leading-[22px] text-[#8e9892]">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { storeInitial } from "./offer-format";
 
 type OfferCardProps = {
@@ -14,6 +15,7 @@ type OfferCardProps = {
   distanceLabel: string | null;
   countLabel: string;
   hoursLabel: string | null;
+  footer?: ReactNode;
 };
 
 export default function OfferCard({
@@ -29,6 +31,7 @@ export default function OfferCard({
   distanceLabel,
   countLabel,
   hoursLabel,
+  footer,
 }: OfferCardProps) {
   return (
     <article className="relative w-full overflow-hidden rounded-[20px] bg-[#1c211e]">
@@ -120,6 +123,7 @@ export default function OfferCard({
           ) : null}
         </div>
       </div>
+      {footer}
     </article>
   );
 }

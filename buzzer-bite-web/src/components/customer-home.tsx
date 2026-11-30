@@ -6,10 +6,20 @@ import CustomerTabBar from "./customer-tab-bar";
 import ExploreList from "./explore-list";
 import { useNearbyStores } from "./use-nearby-stores";
 
-const categories = ["Antojos", "Comida Rapida", "Dulce", "Fit"] as const;
+const ALL = "Todos";
 
-function matchesCategory(store: ExploreStore, category: (typeof categories)[number]) {
-  return store.category.trim().toLocaleLowerCase("es") === category.toLocaleLowerCase("es");
+function categoryKey(value: string) {
+  return value.trim().toLocaleLowerCase("es");
+}
+
+// Chips come from the categories the nearby stores actually use, deduplicated ignoring case.
+function storeCategories(stores: ExploreStore[]) {
+  const seen = new Map<string, string>();
+  for (const store of stores) {
+    const label = store.category?.trim();
+    if (label && !seen.has(categoryKey(label))) seen.set(categoryKey(label), label);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, "es"));
 }
 
 export default function CustomerHome({
@@ -24,13 +34,16 @@ export default function CustomerHome({
   longitude: number;
 }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<(typeof categories)[number]>("Antojos");
+  const [selected, setSelected] = useState(ALL);
   const { stores, favorites, setFavorites, loaded, loadError } = useNearbyStores(latitude, longitude);
+  const categories = useMemo(() => [ALL, ...storeCategories(stores)], [stores]);
+  // If the chosen category disappears (stores reloaded), fall back to all.
+  const category = categories.some((item) => categoryKey(item) === categoryKey(selected)) ? selected : ALL;
 
   const visible = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("es");
     return stores.filter((store) => {
-      if (category !== "Antojos" && !matchesCategory(store, category)) return false;
+      if (category !== ALL && categoryKey(store.category ?? "") !== categoryKey(category)) return false;
       if (!term) return true;
       return store.name.toLocaleLowerCase("es").includes(term);
     });
@@ -68,16 +81,16 @@ export default function CustomerHome({
         <div className="-mx-5 overflow-x-auto px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex w-max gap-2" role="tablist" aria-label="Categorías">
             {categories.map((item) => {
-              const selected = item === category;
+              const active = item === category;
               return (
                 <button
                   key={item}
                   type="button"
                   role="tab"
-                  aria-selected={selected}
-                  onClick={() => setCategory(item)}
+                  aria-selected={active}
+                  onClick={() => setSelected(item)}
                   className={`cursor-pointer rounded-full px-[14px] py-2 text-[13px] leading-4 font-semibold whitespace-nowrap ${
-                    selected ? "bg-[#f3f6f4] text-[#0b0d0c]" : "bg-[#1c211e] text-[#f3f6f4]"
+                    active ? "bg-[#f3f6f4] text-[#0b0d0c]" : "bg-[#1c211e] text-[#f3f6f4]"
                   }`}
                 >
                   {item}
@@ -93,7 +106,7 @@ export default function CustomerHome({
           favorites={favorites}
           loaded={loaded}
           loadError={loadError}
-          searching={query.trim().length > 0 || (category !== "Antojos" && visible.length !== stores.length)}
+          searching={query.trim().length > 0 || category !== ALL}
           onFavoritesChange={setFavorites}
           heading={false}
         />

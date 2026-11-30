@@ -56,7 +56,10 @@ export default function RestaurantDetail({
   store: RestaurantStore;
   packs: RestaurantPack[];
 }) {
-  const [kind, setKind] = useState<RestaurantPack["kind"]>("sorpresa");
+  // Open the first tab that has packs, so a store with only fixed packs does not look empty.
+  const [kind, setKind] = useState<RestaurantPack["kind"]>(() =>
+    packs.some((pack) => pack.kind === "sorpresa") || packs.length === 0 ? "sorpresa" : "arreglado",
+  );
   const origin = useOrigin(cityLatitude, cityLongitude);
   const [favorites, setFavorites] = useFavorites();
   const isFavorite = favorites.some((favorite) => favorite.storeId === store.id);
@@ -95,14 +98,16 @@ export default function RestaurantDetail({
                 selected ? "bg-[#f3f6f4] text-[#0b0d0c]" : "bg-[#1c211e] text-[#f3f6f4]"
               }`}
             >
-              {item.label}
+              {item.label} ({packs.filter((pack) => pack.kind === item.kind).length})
             </button>
           );
         })}
       </div>
 
       {visible.length === 0 ? (
-        <p className="text-[13px] leading-[18px] text-[#8e9892]">{filter.empty}</p>
+        <p className="text-[13px] leading-[18px] text-[#8e9892]">
+          {packs.length === 0 ? "Esta tienda no tiene packs disponibles para hoy." : filter.empty}
+        </p>
       ) : (
         <div className="flex w-full flex-col gap-[21px]">
           {visible.map((pack) => (
@@ -118,6 +123,7 @@ export default function RestaurantDetail({
               distanceLabel={distance}
               countLabel={pack.stock === 1 ? "1 restante" : `${pack.stock} restantes`}
               hoursLabel={pickupLabel(pack.pickupStart, pack.pickupEnd)}
+              href={`/usuario/pack/${pack.id}`}
             />
           ))}
         </div>

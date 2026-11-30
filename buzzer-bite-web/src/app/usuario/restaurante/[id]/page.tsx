@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import BackButton from "../../../../components/back-button";
 import RestaurantDetail, { type RestaurantPack } from "../../../../components/restaurant-detail";
 import { buzzerFetch } from "../../../../lib/buzzer-api";
+import { isPackOnSale } from "../../../../lib/pack-expiry";
 import { requireConsumer } from "../../session";
 
 type RestaurantPageProps = {
@@ -20,7 +21,7 @@ function readPacks(data: unknown, storeId: string): RestaurantPack[] {
     if (!pack || typeof pack.id !== "string") return [];
     if (record(pack.store)?.id !== storeId) return [];
     const stock = Number(pack.stock);
-    if (pack.status !== "AVAILABLE" || !(stock > 0)) return [];
+    if (!isPackOnSale(pack)) return [];
     const price = Number(pack.discount_price);
     const title = typeof pack.title === "string" ? pack.title : "Pack";
     return [

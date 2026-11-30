@@ -1,6 +1,7 @@
 "use server";
 
 import { authFetch, getToken } from "../../../lib/buzzer-api";
+import { isPackOnSale } from "../../../lib/pack-expiry";
 
 export type ExploreStore = {
   id: string;
@@ -156,7 +157,7 @@ function readOffers(data: unknown): PackOffer[] {
     return [
       {
         storeId,
-        available: pack.status === "AVAILABLE" && Number(pack.stock) > 0,
+        available: isPackOnSale(pack),
         price: Number.isFinite(price) ? price : null,
         start: typeof pack.pickup_start === "string" ? pack.pickup_start : null,
         end: typeof pack.pickup_end === "string" ? pack.pickup_end : null,

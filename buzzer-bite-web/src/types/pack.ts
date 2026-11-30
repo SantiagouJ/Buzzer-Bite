@@ -6,6 +6,7 @@ export type ApiPack = {
   stock: number;
   pickup_start: string;
   pickup_end: string;
+  pickup_date?: string;
   status: "AVAILABLE" | "SOLD_OUT" | "EXPIRED";
   image_url?: string | null;
   store?: {
