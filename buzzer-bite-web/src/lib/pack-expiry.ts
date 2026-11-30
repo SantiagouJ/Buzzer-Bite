@@ -7,7 +7,7 @@ type PackTiming = {
   pickup_end?: unknown;
 };
 
-function bogotaNow(now: Date) {
+export function bogotaNow(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Bogota",
     year: "numeric",
@@ -36,6 +36,13 @@ export function isPackExpired(pack: PackTiming, now = new Date()) {
 
   const end = typeof pack.pickup_end === "string" ? pack.pickup_end.slice(0, 5) : "";
   return /^\d{2}:\d{2}$/.test(end) && end <= today.time;
+}
+
+// True when an ISO timestamp falls on today's date in Bogotá.
+export function isTodayInBogota(value: unknown, now = new Date()) {
+  if (typeof value !== "string" || !value) return false;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && bogotaNow(date).date === bogotaNow(now).date;
 }
 
 // A pack the customer can reserve right now.

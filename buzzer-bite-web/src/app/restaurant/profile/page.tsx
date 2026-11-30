@@ -1,4 +1,4 @@
-import { isPackOnSale } from "../../../lib/pack-expiry";
+import { isPackOnSale, isTodayInBogota } from "../../../lib/pack-expiry";
 import { buzzerFetch } from "../../../lib/buzzer-api";
 import ProfileCard from "../../../components/profile-card";
 import { logout } from "../../logout-action";
@@ -38,7 +38,10 @@ export default async function RestaurantProfilePage() {
   const claimedOrders = orders.filter(
     (order: { status?: string }) => order.status === "CLAIMED",
   );
-  const soldTodayCount = claimedOrders.length;
+  // solo las ordenes entregadas hoy (hora de bogota)
+  const soldTodayCount = claimedOrders.filter((order: { claimed_at?: string | null }) =>
+    isTodayInBogota(order.claimed_at),
+  ).length;
 
   const totalEarnings = claimedOrders.reduce(
     (acc: number, order: { total_price?: number }) =>

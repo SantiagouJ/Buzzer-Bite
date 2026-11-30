@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import RefreshButton from "../../../components/refresh-button";
 import { buzzerFetch } from "../../../lib/buzzer-api";
 import { shortPickupCode } from "../../../lib/pickup-code";
 import type { ApiOrder } from "../../../types/order";
@@ -98,6 +99,9 @@ async function OrdersContent({ searchParams }: OrdersPageProps) {
           <span>Escanear código</span>
         </Link>
       )}
+
+      {/* polling cada 25 s para que las reservas nuevas aparezcan sin recargar */}
+      <RefreshButton defaultAuto />
 
       {visibleOrders === null && (
         <p

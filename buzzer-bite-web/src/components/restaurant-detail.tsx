@@ -5,7 +5,6 @@ import CustomerTabBar from "./customer-tab-bar";
 import OfferCard from "./offer-card";
 import { formatPrice, pickupLabel } from "./offer-format";
 import ProfileCard from "./profile-card";
-import ReservePack from "./reserve-pack";
 import { toggleStoreFavorite, useFavorites, useOrigin } from "./use-nearby-stores";
 
 export type RestaurantPack = {
@@ -124,7 +123,7 @@ export default function RestaurantDetail({
               distanceLabel={distance}
               countLabel={pack.stock === 1 ? "1 restante" : `${pack.stock} restantes`}
               hoursLabel={pickupLabel(pack.pickupStart, pack.pickupEnd)}
-              footer={<ReservePack packId={pack.id} stock={pack.stock} />}
+              href={`/usuario/pack/${pack.id}`}
             />
           ))}
         </div>

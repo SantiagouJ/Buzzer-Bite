@@ -1,8 +1,9 @@
 // importamos utilidades de servidor de nextjs para cookies redireccion y cache
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import QuantityStepper from "../../components/quantity-stepper";
 import SubmitButton from "../../components/submit-button";
-import { isPackOnSale } from "../../lib/pack-expiry";
+import { bogotaNow, isPackOnSale, isTodayInBogota } from "../../lib/pack-expiry";
 import { buzzerFetch } from "../../lib/buzzer-api";
 import { findOwnStore, requireMerchant } from "./session";
 
@@ -74,9 +75,13 @@ async function createPack(formData: FormData) {
   const pickupEnd = String(formData.get("pickup_end") ?? "22:00");
 
   // validamos rapido que precio y stock sean numeros validos mayores a cero
-  if (!discountPrice || discountPrice <= 0 || !stock || stock <= 0) {
+  if (!discountPrice || discountPrice <= 0 || !Number.isInteger(stock) || stock <= 0) {
     redirect("/restaurant?error=invalid");
   }
+
+  // el pack es para hoy: la hora de fin debe ser despues del inicio y todavia no haber pasado
+  if (pickupEnd <= pickupStart) redirect("/restaurant?error=hours");
+  if (pickupEnd <= bogotaNow().time) redirect("/restaurant?error=late");
 
   const store = await findOwnStore(token, userId);
   const storeId = store?.id;
@@ -194,7 +199,10 @@ export default async function RestaurantDashboardPage({
   const claimedOrders = orders.filter(
     (order: { status?: string }) => order.status === "CLAIMED",
   );
-  const soldTodayCount = claimedOrders.length;
+  // solo las ordenes entregadas hoy (hora de bogota)
+  const soldTodayCount = claimedOrders.filter((order: { claimed_at?: string | null }) =>
+    isTodayInBogota(order.claimed_at),
+  ).length;
 
   // sumamos el total de dinero ganado en ordenes entregadas
   const totalEarnings = claimedOrders.reduce(
@@ -235,6 +243,22 @@ export default async function RestaurantDashboardPage({
         >
           {detail ||
             "No se pudo crear el pack verifica los datos o la conexion con el servidor"}
+        </p>
+      )}
+      {error === "hours" && (
+        <p
+          role="alert"
+          className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]"
+        >
+          La hora de fin de recogida debe ser después de la hora de inicio
+        </p>
+      )}
+      {error === "late" && (
+        <p
+          role="alert"
+          className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]"
+        >
+          La hora de fin ya pasó hoy. Elige una hora de recogida más tarde
         </p>
       )}
       {error === "store" && (
@@ -380,32 +404,15 @@ export default async function RestaurantDashboardPage({
             >
               CANTIDAD
             </label>
-            <div className="flex w-full items-center justify-between gap-[39px]">
-              <button
-                type="button"
-                aria-label="Disminuir cantidad"
-                className="flex h-[52px] w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-[18px] bg-[#f3f6f4] px-4 py-[14px]"
-              >
-                <img src="/icons/minus.svg" alt="" width={24} height={24} />
-              </button>
-
-              <input
-                id="stock"
-                name="stock"
-                type="number"
-                min={1}
-                defaultValue={3}
-                className="h-[50px] w-[173px] shrink-0 [appearance:textfield] rounded-[18px] bg-[#1c211e] px-4 py-[14px] text-center text-[16px] font-semibold leading-[22px] text-[#f3f6f4] outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              />
-
-              <button
-                type="button"
-                aria-label="Aumentar cantidad"
-                className="flex h-[52px] w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-[18px] bg-[#f3f6f4] px-4 py-[14px]"
-              >
-                <img src="/icons/plus.svg" alt="" width={24} height={24} />
-              </button>
-            </div>
+            <QuantityStepper
+              id="stock"
+              name="stock"
+              defaultValue={3}
+              min={1}
+              decreaseLabel="Disminuir cantidad"
+              increaseLabel="Aumentar cantidad"
+              inputClassName="h-[50px] w-[173px] shrink-0 [appearance:textfield] rounded-[18px] bg-[#1c211e] px-4 py-[14px] text-center text-[16px] font-semibold leading-[22px] text-[#f3f6f4] outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
           </div>
 
           {/* selectores de hora de inicio y fin de recogida */}
