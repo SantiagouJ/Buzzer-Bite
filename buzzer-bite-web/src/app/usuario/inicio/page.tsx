@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import CustomerHome from "../../../components/customer-home";
 import { requireConsumer } from "../session";
+import { HomeSkeleton } from "../../../components/skeletons";
 
 function firstName(value: string) {
   return value.trim().split(/\s+/)[0] ?? "";
@@ -24,7 +25,7 @@ export default function InicioPage() {
     <main className="min-h-dvh">
       <Suspense
         fallback={
-          <p className="px-5 pt-6 text-[15px] leading-[22px] text-[#8e9892]">Cargando tu inicio...</p>
+          <HomeSkeleton />
         }
       >
         <InicioGate />

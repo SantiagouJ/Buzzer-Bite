@@ -269,9 +269,9 @@ export default function ExploreScreen({
       {view === "mapa" ? (
         <div className="relative -mx-5 min-h-0 flex-1 overflow-hidden rounded-t-[25px] bg-[#1a1a1a]">
           {!origin ? (
-            <p className="flex h-full items-center px-5 text-[15px] leading-[22px] text-[#8e9892]">
-              Buscando tu ubicación...
-            </p>
+            <div role="status" className="size-full animate-pulse bg-[#1c211e]">
+              <span className="sr-only">Buscando tu ubicación</span>
+            </div>
           ) : mapboxToken ? (
             <div ref={mapNode} className="h-full w-full" />
           ) : (

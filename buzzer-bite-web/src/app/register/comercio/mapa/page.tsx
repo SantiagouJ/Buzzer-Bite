@@ -4,6 +4,7 @@ import KitchenMap from "../../../../components/kitchen-map";
 import { canonicalCity } from "../../../../data/colombia-cities";
 import { CITY_CENTERS } from "../../../../data/city-centers";
 import { requireToken } from "../../../../lib/buzzer-api";
+import { MapSkeleton } from "../../../../components/skeletons";
 
 type KitchenMapPageProps = {
   searchParams: Promise<{
@@ -55,7 +56,7 @@ export default function KitchenMapPage({ searchParams }: KitchenMapPageProps) {
     <main className="min-h-dvh bg-[#101311] text-[#f3f6f4]">
       <div className="mx-auto flex w-full max-w-[400px] flex-col items-start gap-3 px-5 pt-5 pb-5">
         <BackLink href="/register/comercio" />
-        <Suspense fallback={<p className="text-[15px] text-[#8e9892]">Cargando el mapa...</p>}>
+        <Suspense fallback={<MapSkeleton />}>
           <KitchenMapScreen searchParams={searchParams} />
         </Suspense>
       </div>
