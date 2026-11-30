@@ -3,12 +3,14 @@ import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { isPackExpired } from "../../../../lib/pack-expiry";
 import { buzzerFetch, requireToken } from "../../../../lib/buzzer-api";
 import PackStockStepper from "../../../../components/pack-stock-stepper";
 
 // definimos las props con el parametro dinamico id de la carpeta [id]
 type EditPackPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string }>;
 };
 
 // server action que maneja tanto guardar el stock como borrar el pack
@@ -30,16 +32,19 @@ async function updateOrDeletePack(formData: FormData) {
     intent === "delete"
       ? { status: "EXPIRED", stock: 0 }
       : {
-        stock: Math.max(0, stock),
-        status: stock > 0 ? "AVAILABLE" : "SOLD_OUT",
-      };
+          stock: Math.max(0, stock),
+          status: stock > 0 ? "AVAILABLE" : "SOLD_OUT",
+        };
 
   // enviamos la peticion patch al endpoint update del backend
-  await buzzerFetch(`/packs/${packId}`, {
+  const response = await buzzerFetch(`/packs/${encodeURIComponent(packId)}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+
+  // si la api rechazo el cambio volvemos al detalle con un aviso
+  if (!response?.ok) redirect(`/restaurant/packs/${encodeURIComponent(packId)}?error=1`);
 
   // refrescamos las vistas afectadas y volvemos al listado de packs
   revalidatePath("/restaurant/packs");
@@ -66,7 +71,7 @@ function formatPickupWindow(start: string, end: string) {
 }
 
 // componente asincrono que consulta el detalle real del pack por id
-async function EditPackDetail({ params }: EditPackPageProps) {
+async function EditPackDetail({ params }: Pick<EditPackPageProps, "params">) {
   // resolvemos el parametro dinamico de la url
   const { id } = await params;
 
@@ -77,6 +82,7 @@ async function EditPackDetail({ params }: EditPackPageProps) {
   const pack = await response.json().catch(() => null);
   if (!pack) redirect("/restaurant/packs");
 
+  const expired = isPackExpired(pack);
   const currentStock = Number(pack.stock ?? 0);
   const totalBase = Math.max(currentStock, 6);
   const progressPercent = Math.min(
@@ -160,8 +166,14 @@ async function EditPackDetail({ params }: EditPackPageProps) {
         >
           <input type="hidden" name="pack_id" value={pack.id} />
 
-          {/* contador cliente inicializado con el stock real de la base de datos */}
-          <PackStockStepper initialStock={currentStock} />
+          {/* un pack vencido ya no se puede editar, solo borrar */}
+          {expired ? (
+            <p className="text-[14px] font-normal leading-5 text-[#ff8f8f]">
+              Este pack venció y ya no se muestra a los clientes.
+            </p>
+          ) : (
+            <PackStockStepper initialStock={currentStock} />
+          )}
 
           <div className="flex w-full flex-col items-start gap-[15px]">
             <button
@@ -173,14 +185,16 @@ async function EditPackDetail({ params }: EditPackPageProps) {
               Borrar Pack
             </button>
 
-            <button
-              type="submit"
-              name="intent"
-              value="save"
-              className="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#f3f6f4] py-4 text-[16px] font-semibold leading-[22px] text-[#0b0d0c]"
-            >
-              Guardar
-            </button>
+            {!expired && (
+              <button
+                type="submit"
+                name="intent"
+                value="save"
+                className="flex w-full cursor-pointer items-center justify-center rounded-full bg-[#f3f6f4] py-4 text-[16px] font-semibold leading-[22px] text-[#0b0d0c]"
+              >
+                Guardar
+              </button>
+            )}
           </div>
         </form>
       </div>
@@ -189,7 +203,18 @@ async function EditPackDetail({ params }: EditPackPageProps) {
 }
 
 // pagina principal de edicion de pack
-export default function EditPackPage({ params }: EditPackPageProps) {
+// aviso cuando la api rechazo guardar o borrar el pack
+async function SaveError({ searchParams }: Pick<EditPackPageProps, "searchParams">) {
+  const { error } = await searchParams;
+  if (error !== "1") return null;
+  return (
+    <p role="alert" className="text-[13px] font-normal leading-[18px] text-[#ff8f8f]">
+      No se pudieron guardar los cambios. Intenta de nuevo
+    </p>
+  );
+}
+
+export default function EditPackPage({ params, searchParams }: EditPackPageProps) {
   return (
     <main className="mx-auto flex w-full max-w-[400px] flex-col items-start gap-5 px-[22px] pt-[84px] pb-28">
       <Link
@@ -197,12 +222,16 @@ export default function EditPackPage({ params }: EditPackPageProps) {
         className="flex items-center justify-center gap-2 text-[16px] font-medium leading-4 tracking-[0.35px] text-[#f0f3f1]"
       >
         <img src="/icons/back-circle.svg" alt="" width={24} height={24} />
-        <span>Back</span>
+        <span>Atrás</span>
       </Link>
 
       <h1 className="w-full text-[26px] font-bold leading-8 tracking-[-0.3px] text-[#f3f6f4]">
         Editar Pack
       </h1>
+
+      <Suspense fallback={null}>
+        <SaveError searchParams={searchParams} />
+      </Suspense>
 
       <Suspense fallback={null}>
         <EditPackDetail params={params} />

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import CustomerTabBar from "../../../components/customer-tab-bar";
 import ProfileCard from "../../../components/profile-card";
@@ -139,10 +140,11 @@ async function PerfilContent() {
       ) : (
         <ul className="flex w-full flex-col gap-4">
           {recent.map((order) => (
-            <li
-              key={order.id}
-              className="flex w-full flex-col gap-[2px] rounded-[18px] bg-[#1c211e] px-4 py-[14px]"
-            >
+            <li key={order.id} className="w-full">
+              <Link
+                href={`/usuario/reserva/${order.id}`}
+                className="flex w-full flex-col gap-[2px] rounded-[18px] bg-[#1c211e] px-4 py-[14px]"
+              >
               <p className="text-[16px] leading-[22px] font-semibold text-[#f3f6f4]">
                 {(order.packId && storeNames.get(order.packId)) || order.packTitle}
               </p>
@@ -151,6 +153,7 @@ async function PerfilContent() {
                   .filter(Boolean)
                   .join(" · ")}
               </p>
+              </Link>
             </li>
           ))}
         </ul>

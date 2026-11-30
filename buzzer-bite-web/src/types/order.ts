@@ -3,8 +3,9 @@ export type ApiOrder = {
   quantity: number;
   total_price: number | string;
   verification_code: string;
-  status: "RESERVED" | "CLAIMED" | "EXPIRED";
+  status: "RESERVED" | "CLAIMED" | "CANCELLED" | "EXPIRED";
   created_at: string;
+  claimed_at?: string | null;
   consumer?: {
     id: string;
     full_name?: string;

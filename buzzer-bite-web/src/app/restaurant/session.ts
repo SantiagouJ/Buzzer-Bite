@@ -1,16 +1,15 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { authFetch, requireToken } from "../../lib/buzzer-api";
-import { getCurrentUser } from "../../lib/roles";
+import { requireSessionUser } from "../../lib/roles";
 import type { OwnStore } from "../../types/store";
 
 export type { OwnStore };
 
 export async function requireMerchant() {
   const token = await requireToken();
-  const user = await getCurrentUser(token);
+  const user = await requireSessionUser(token);
 
-  if (!user) redirect("/login");
   if (user.role !== "merchant") redirect("/");
 
   return { token, userId: user.id };
