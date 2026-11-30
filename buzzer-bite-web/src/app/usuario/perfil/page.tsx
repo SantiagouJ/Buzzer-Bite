@@ -5,6 +5,7 @@ import ProfileCard from "../../../components/profile-card";
 import { logout } from "../../logout-action";
 import { buzzerFetch } from "../../../lib/buzzer-api";
 import { requireConsumer } from "../session";
+import { CustomerProfileSkeleton } from "../../../components/skeletons";
 
 const RECENT_LIMIT = 5;
 
@@ -177,7 +178,7 @@ export default function PerfilPage() {
       <div className="relative mx-auto flex min-h-dvh w-full max-w-[396px] flex-col items-start gap-4 px-5 pt-6 pb-28">
         <h1 className="w-full text-[26px] leading-8 font-bold tracking-[-0.3px] text-[#f3f6f4]">Perfil</h1>
         <Suspense
-          fallback={<p className="text-[15px] leading-[22px] text-[#8e9892]">Cargando tu perfil...</p>}
+          fallback={<CustomerProfileSkeleton />}
         >
           <PerfilContent />
         </Suspense>

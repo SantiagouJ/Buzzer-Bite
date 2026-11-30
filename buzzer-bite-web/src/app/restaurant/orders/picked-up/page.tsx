@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buzzerFetch } from "../../../../lib/buzzer-api";
 import { shortPickupCode } from "../../../../lib/pickup-code";
+import { PickedUpSkeleton } from "../../../../components/skeletons";
+import { requireMerchant } from "../../session";
 
 // definimos las props para leer el orderId entregado desde la url
 type PickedUpPageProps = {
@@ -18,6 +20,7 @@ function formatPrice(value: number | string) {
 
 // componente asincrono que consulta el resumen real de la orden entregada
 async function PickedUpSummary({ searchParams }: PickedUpPageProps) {
+  await requireMerchant();
   const { orderId } = await searchParams;
   if (!orderId) redirect("/restaurant/orders");
 
@@ -64,7 +67,7 @@ export default function OrderPickedUpPage({ searchParams }: PickedUpPageProps) {
         El código coincidió. El pack ya salió.
       </p>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<PickedUpSkeleton />}>
         <PickedUpSummary searchParams={searchParams} />
       </Suspense>
 

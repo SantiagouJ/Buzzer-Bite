@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { isPackExpired } from "../../../../lib/pack-expiry";
 import { buzzerFetch, requireToken } from "../../../../lib/buzzer-api";
+import { requireMerchant } from "../../session";
 import PackStockStepper from "../../../../components/pack-stock-stepper";
+import { PackEditSkeleton } from "../../../../components/skeletons";
 
 // definimos las props con el parametro dinamico id de la carpeta [id]
 type EditPackPageProps = {
@@ -72,8 +74,9 @@ function formatPickupWindow(start: string, end: string) {
 
 // componente asincrono que consulta el detalle real del pack por id
 async function EditPackDetail({ params }: Pick<EditPackPageProps, "params">) {
-  // resolvemos el parametro dinamico de la url
+  // resolvemos el parametro dinamico de la url y verificamos que sea un comercio
   const { id } = await params;
+  await requireMerchant();
 
   // consultamos el pack especifico en nestjs
   const response = await buzzerFetch(`/packs/${id}`);
@@ -233,7 +236,7 @@ export default function EditPackPage({ params, searchParams }: EditPackPageProps
         <SaveError searchParams={searchParams} />
       </Suspense>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<PackEditSkeleton />}>
         <EditPackDetail params={params} />
       </Suspense>
     </main>

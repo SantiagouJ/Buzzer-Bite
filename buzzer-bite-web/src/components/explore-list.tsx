@@ -4,6 +4,7 @@ import type { ExploreFavorite, ExploreStore } from "../app/usuario/explorar/acti
 import OfferCard from "./offer-card";
 import { formatPrice, pickupLabel } from "./offer-format";
 import { toggleStoreFavorite } from "./use-nearby-stores";
+import { OfferListSkeleton } from "./skeletons";
 
 type ExploreListProps = {
   userId: string;
@@ -52,7 +53,9 @@ export default function ExploreList({
       ) : null}
 
       {!loaded && !loadError ? (
-        <p className="mt-[14px] text-[15px] leading-[22px] text-[#8e9892]">Buscando tu ubicación...</p>
+        <div className="mt-[14px]">
+          <OfferListSkeleton label="Buscando tu ubicación" />
+        </div>
       ) : null}
 
       {loaded && !loadError && stores.length === 0 ? (

@@ -5,6 +5,7 @@ import PaymentForm from "../../../../../components/payment-form";
 import { buzzerFetch } from "../../../../../lib/buzzer-api";
 import { isPackOnSale } from "../../../../../lib/pack-expiry";
 import { requireConsumer } from "../../../session";
+import { PaymentSkeleton } from "../../../../../components/skeletons";
 
 type PaymentPageProps = {
   params: Promise<{ id: string }>;
@@ -76,7 +77,7 @@ export default function PaymentPage({ params }: PaymentPageProps) {
     <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col items-start gap-3 px-5 pt-6 pb-5">
       <h1 className="w-full text-[26px] leading-8 font-bold tracking-[-0.3px] text-[#f3f6f4]">Pago</h1>
       <p className="w-full text-[15px] leading-[22px] text-[#8e9892]">Confirma el pack y paga para reservarlo.</p>
-      <Suspense fallback={<p className="text-[15px] leading-[22px] text-[#8e9892]">Cargando pago...</p>}>
+      <Suspense fallback={<PaymentSkeleton />}>
         <PaymentContent params={params} />
       </Suspense>
     </main>
