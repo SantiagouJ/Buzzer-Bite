@@ -6,6 +6,7 @@ import PackSummaryCard from "../../../../components/pack-summary-card";
 import RefreshButton from "../../../../components/refresh-button";
 import { buzzerFetch } from "../../../../lib/buzzer-api";
 import { requireConsumer } from "../../session";
+import { ReservationSkeleton } from "../../../../components/skeletons";
 
 type ReservationPageProps = {
   params: Promise<{ id: string }>;
@@ -96,7 +97,7 @@ export default function ReservationPage({ params }: ReservationPageProps) {
         <h1 className="w-full text-[26px] leading-8 font-bold tracking-[-0.3px] text-[#f3f6f4]">Tu Reserva</h1>
         {/* polling silencioso: cuando la tienda entrega la orden, la pantalla se actualiza sola */}
         <RefreshButton hidden />
-        <Suspense fallback={<p className="text-[15px] leading-[22px] text-[#8e9892]">Cargando reserva...</p>}>
+        <Suspense fallback={<ReservationSkeleton />}>
           <ReservationContent params={params} />
         </Suspense>
       </div>

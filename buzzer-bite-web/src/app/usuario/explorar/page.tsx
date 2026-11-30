@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import ExploreScreen from "../../../components/explore-screen";
 import { requireConsumer } from "../session";
+import { ExploreSkeleton } from "../../../components/skeletons";
 
 async function ExplorarGate() {
   const { userId, city, center } = await requireConsumer();
@@ -21,7 +22,7 @@ export default function ExplorarPage() {
     <main className="h-dvh">
       <Suspense
         fallback={
-          <p className="px-5 pt-5 text-[15px] leading-[22px] text-[#8e9892]">Cargando el mapa...</p>
+          <ExploreSkeleton />
         }
       >
         <ExplorarGate />

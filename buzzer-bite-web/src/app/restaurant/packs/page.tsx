@@ -6,6 +6,7 @@ import { isPackExpired } from "../../../lib/pack-expiry";
 import { buzzerFetch, requireToken } from "../../../lib/buzzer-api";
 import type { ApiPack } from "../../../types/pack";
 import { findOwnStore, requireMerchant } from "../session";
+import { PacksListSkeleton } from "../../../components/skeletons";
 
 // definimos los parametros que llegan por la url
 type PacksPageProps = {
@@ -291,7 +292,7 @@ export default function RestaurantPacksPage({ searchParams }: PacksPageProps) {
         Packs
       </h1>
 
-      <Suspense fallback={null}>
+      <Suspense fallback={<PacksListSkeleton />}>
         <PacksContent searchParams={searchParams} />
       </Suspense>
     </main>

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import CustomerFavorites from "../../../components/customer-favorites";
 import { requireConsumer } from "../session";
+import { FavoritesSkeleton } from "../../../components/skeletons";
 
 async function FavoritosGate() {
   const { userId, center } = await requireConsumer();
@@ -13,7 +14,7 @@ export default function FavoritosPage() {
     <main className="min-h-dvh">
       <Suspense
         fallback={
-          <p className="px-5 pt-6 text-[15px] leading-[22px] text-[#8e9892]">Cargando tus favoritos...</p>
+          <FavoritesSkeleton />
         }
       >
         <FavoritosGate />

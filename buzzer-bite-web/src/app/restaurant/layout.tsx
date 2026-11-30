@@ -9,9 +9,11 @@ const inter = Inter({
   weight: ["400", "500", "600", "700"],
 });
 
-async function MerchantGate({ children }: { children: ReactNode }) {
+// Checks the session next to the page instead of around it, so each page can show its own skeleton while it loads.
+// Every page that reads data also calls requireMerchant itself.
+async function MerchantGate() {
   await requireMerchant();
-  return children;
+  return null;
 }
 
 export default function RestaurantLayout({
@@ -22,8 +24,9 @@ export default function RestaurantLayout({
   return (
     <div className={`${inter.className} min-h-dvh bg-[#101311] text-[#f3f6f4]`}>
       <Suspense fallback={null}>
-        <MerchantGate>{children}</MerchantGate>
+        <MerchantGate />
       </Suspense>
+      <Suspense fallback={null}>{children}</Suspense>
       <Suspense fallback={null}>
         <RestaurantBottomNav />
       </Suspense>

@@ -5,6 +5,7 @@ import RestaurantDetail, { type RestaurantPack } from "../../../../components/re
 import { buzzerFetch } from "../../../../lib/buzzer-api";
 import { isPackOnSale } from "../../../../lib/pack-expiry";
 import { requireConsumer } from "../../session";
+import { RestaurantSkeleton } from "../../../../components/skeletons";
 
 type RestaurantPageProps = {
   params: Promise<{ id: string }>;
@@ -84,7 +85,7 @@ export default function RestaurantPage({ params }: RestaurantPageProps) {
     <main className="mx-auto flex min-h-dvh w-full max-w-[396px] flex-col items-start gap-[21px] px-5 pt-6 pb-28">
       <BackButton fallbackHref="/usuario/explorar" />
       <Suspense
-        fallback={<p className="text-[15px] leading-[22px] text-[#8e9892]">Cargando restaurante...</p>}
+        fallback={<RestaurantSkeleton />}
       >
         <RestaurantContent params={params} />
       </Suspense>

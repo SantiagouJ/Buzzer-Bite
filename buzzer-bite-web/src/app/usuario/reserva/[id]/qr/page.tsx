@@ -8,6 +8,7 @@ import RefreshButton from "../../../../../components/refresh-button";
 import { buzzerFetch } from "../../../../../lib/buzzer-api";
 import { shortPickupCode } from "../../../../../lib/pickup-code";
 import { requireConsumer } from "../../../session";
+import { QrSkeleton } from "../../../../../components/skeletons";
 
 type ReservationPageProps = {
   params: Promise<{ id: string }>;
@@ -122,7 +123,7 @@ export default function ReservationPage({ params }: ReservationPageProps) {
         {/* polling silencioso: cuando la tienda entrega la orden, la pantalla se actualiza sola */}
         <RefreshButton hidden />
         <Suspense
-          fallback={<p className="text-[15px] leading-[22px] text-[#8e9892]">Cargando reserva...</p>}
+          fallback={<QrSkeleton />}
         >
           <ReservationContent params={params} />
         </Suspense>

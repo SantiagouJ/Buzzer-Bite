@@ -4,6 +4,8 @@ import RefreshButton from "../../../components/refresh-button";
 import { buzzerFetch } from "../../../lib/buzzer-api";
 import { shortPickupCode } from "../../../lib/pickup-code";
 import type { ApiOrder } from "../../../types/order";
+import { OrdersListSkeleton } from "../../../components/skeletons";
+import { requireMerchant } from "../session";
 
 function formatPrice(value: number | string) {
   const numeric = Number(value ?? 0);
@@ -50,6 +52,7 @@ function formatClaimedAt(value?: string | null) {
 
 // Pending = RESERVED orders waiting for the customer; delivered = CLAIMED orders, newest first.
 async function OrdersContent({ searchParams }: OrdersPageProps) {
+  await requireMerchant();
   const { status } = await searchParams;
   const currentTab = status === "claimed" ? "claimed" : "pending";
 
@@ -176,7 +179,7 @@ export default function RestaurantOrdersPage({
       <h1 className="w-full text-[26px] font-bold leading-8 tracking-[-0.3px] text-[#f3f6f4]">
         Órdenes
       </h1>
-      <Suspense fallback={null}>
+      <Suspense fallback={<OrdersListSkeleton />}>
         <OrdersContent searchParams={searchParams} />
       </Suspense>
     </main>

@@ -7,6 +7,7 @@ import PackDistance from "../../../../components/pack-distance";
 import { buzzerFetch } from "../../../../lib/buzzer-api";
 import { isPackOnSale } from "../../../../lib/pack-expiry";
 import { requireConsumer } from "../../session";
+import { PackDetailSkeleton } from "../../../../components/skeletons";
 
 type PackPageProps = {
   params: Promise<{ id: string }>;
@@ -140,7 +141,7 @@ export default function PackPage({ params }: PackPageProps) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col items-start gap-5 px-[22px] pt-6 pb-[22px]">
       <BackButton fallbackHref="/usuario/explorar" />
-      <Suspense fallback={<p className="text-[15px] leading-[22px] text-[#8e9892]">Cargando pack...</p>}>
+      <Suspense fallback={<PackDetailSkeleton />}>
         <PackContent params={params} />
       </Suspense>
     </main>
